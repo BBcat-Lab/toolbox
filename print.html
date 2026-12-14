@@ -109,6 +109,52 @@
   <h2>計算結果</h2>
 
   <p id="result">等待計算中……</p>
+<script>
+  // 找到網頁上的計算按鈕
+  const button = document.querySelector("button");
 
+  // 當使用者點擊按鈕時，執行以下內容
+  button.addEventListener("click", function () {
+
+    // 讀取使用者輸入的數字
+    const pages = Number(document.getElementById("pages").value);
+    const seconds = Number(document.getElementById("seconds").value);
+    const result = document.getElementById("result");
+
+    // 檢查輸入是否合理
+    if (!Number.isInteger(pages) || pages < 1 ||
+        !Number.isFinite(seconds) || seconds <= 0) {
+      result.textContent = "請輸入正確的張數與秒數！";
+      return;
+    }
+
+    // 計算總秒數，四捨五入到整秒
+    const totalSeconds = Math.round(pages * seconds);
+
+    // 換算成時、分、秒
+    const hours = Math.floor(totalSeconds / 3600);
+    const minutes = Math.floor((totalSeconds % 3600) / 60);
+    const secs = totalSeconds % 60;
+
+    // 取得現在時間
+    const now = new Date();
+
+    // 推算完成時間
+    const finish = new Date(now.getTime() + totalSeconds * 1000);
+
+    // 顯示計算結果
+    result.innerHTML = `
+      🖨️ 列印張數：${pages} 張<br>
+      ⏳ 預計耗時：<br>
+      ${hours} 小時 ${minutes} 分 ${secs} 秒
+      <hr>
+      🕐 開始時間：<br>
+      ${now.toLocaleString("zh-TW", {hour12: false})}
+      <br><br>
+      🎉 預計完成：<br>
+      ${finish.toLocaleString("zh-TW", {hour12: false})}
+    `;
+  });
+</script>
 </body>
 </html>
