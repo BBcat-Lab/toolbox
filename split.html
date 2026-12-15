@@ -404,9 +404,9 @@ button:disabled{opacity:.5}
     <label>平台實付總額（選填） <input id="paid" type="number" inputmode="decimal" min="0" step=".01" placeholder="多店請填合計"></label>
     <p id="check" role="status"></p>
     <pre id="bill"></pre>
-    <button id="copy">複製到 LINE</button>
+    <button id="copy">複製</button>
     <p id="notice" role="status"></p>
-    <p class="note">複製後自行貼到 LINE。重新整理會清空訂單，常用姓名會保留。</p>
+    <p class="note">複製後可自行貼到聊天群組。重新整理會清空訂單，常用姓名會保留。</p>
   </section>
   <script>
 
@@ -1175,7 +1175,7 @@ function settle(){
   if(paid.value&&diff)errors.add("平台實付比計算結果"+(diff>0?"多":"少")+fmt(Math.abs(diff)));
   if(ledger.length)ledger.push("");
   el("bill").textContent=people.size?
-    [...ledger,...lines,"","以上 LINE Pay 或現金都可以"].join("\n"):
+    [...ledger,...lines,"","歡迎使用LINEPAY"].join("\n"):
     "勾選商品購買人後，這裡會列出每人應付。";
   el("check").textContent=errors.size?[...errors].join(" · "):paid.value?"✓ 金額吻合":"";
   el("check").style.color=errors.size?"#973b27":"#345c49";
@@ -1187,7 +1187,7 @@ el("copy").onclick=async function(){
   const box=el("bill");
   try{
     await navigator.clipboard.writeText(box.textContent);
-    el("notice").textContent="已複製，請貼到 LINE。";
+    el("notice").textContent="已複製!";
   }catch{
     const range=document.createRange();
     range.selectNodeContents(box);
