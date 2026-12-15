@@ -305,7 +305,7 @@ summary {
     font-size: 25px;
   }
 }
-  </style>
+  
   /* ===== 商品優惠設定 ===== */
 
 .discount-box {
@@ -343,6 +343,7 @@ summary {
   color: #b33b32;
   font-weight: bold;
 }
+</style>
 </head>
 
 <body>
@@ -598,12 +599,13 @@ function getQuantity(product) {
   return total;
 }
 
-// 計算商品小計
-function getProductTotal(product) {
+// 計算店家小計
+function getStoreTotal(store) {
 
-  return Math.round(
-    product.price * 100
-  ) * getQuantity(product) / 100;
+  return store.products.reduce(function (sum, product) {
+    return sum + getProductTotal(product);
+  }, 0);
+
 }
 
 // ===== 計算商品優惠後的金額 =====
