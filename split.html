@@ -674,17 +674,46 @@ function getProductTotal(product) {
       }
       break;
 
-    // 直接輸入優惠後實付金額
-    case "custom":
-      if (
-        product.discountValue !== "" &&
-        Number.isFinite(value) &&
-        value >= 0 &&
-        Math.round(value * 100) <= original
-      ) {
-        total = Math.round(value * 100);
-      }
-      break;
+// 自訂組合價
+case "bundle": {
+
+  const groupSize = Number(product.bundleQty);
+
+  if (
+    Number.isInteger(groupSize) &&
+    groupSize >= 2 &&
+    product.discountValue !== "" &&
+    Number.isFinite(value) &&
+    value >= 0
+  ) {
+
+    // 完整組合數量
+    const groups = Math.floor(quantity / groupSize);
+
+    // 未湊成一組的剩餘數量
+    const remaining = quantity % groupSize;
+
+    // 組合價加上剩餘商品的原價
+    total =
+      groups * Math.round(value * 100)
+      + remaining * price;
+  }
+
+  break;
+}
+
+// 直接輸入實付金額
+case "custom":
+
+  if (
+    product.discountValue !== "" &&
+    Number.isFinite(value) &&
+    value >= 0
+  ) {
+    total = Math.round(value * 100);
+  }
+
+  break;
   }
 
   // 四捨五入並換算回元
@@ -849,6 +878,7 @@ const discountOptions = [
   ["secondHalf", "第二件半價"],
   ["percent", "百分比折扣"],
   ["fixed", "固定金額折抵"],
+  ["bundle", "自訂組合價"],
   ["custom", "直接輸入實付金額"]
 ];
 
@@ -983,10 +1013,264 @@ discountInput.addEventListener("input", function () {
   updateTotals();
 });
 
-// 組合優惠介面
+// ===== 自訂組合價設定 =====
+
+// 建立每組數量輸入框
+const bundleQtyInput = document.createElement("input");
+
+bundleQtyInput.type = "number";
+bundleQtyInput.min = "2";
+bundleQtyInput.step = "1";
+bundleQtyInput.inputMode = "numeric";
+bundleQtyInput.placeholder = "每組商品數量";
+bundleQtyInput.setAttribute("aria-label", "每組商品數量");
+
+// 預設兩件一組
+if (product.bundleQty === undefined) {
+  product.bundleQty = "2";
+}
+
+bundleQtyInput.value = product.bundleQty;
+
+// 建立數量欄位說明
+const bundleLabel = document.createElement("div");
+bundleLabel.className = "note";
+bundleLabel.textContent = "每組商品數量";
+
+// 建立金額欄位說明
+const valueLabel = document.createElement("div");
+valueLabel.className = "note";
+
+// 依照優惠類型調整輸入框
+function updateDiscountInput() {
+
+  const type = product.discountType;
+
+  bundleQtyInput.hidden = true;
+  bundleLabel.hidden = true;
+  discountInput.hidden = true;
+  valueLabel.hidden = true;
+
+  discountInput.removeAttribute("max");
+
+  switch (type) {
+
+    case "percent":
+      discountInput.hidden = false;
+      valueLabel.hidden = false;
+      valueLabel.textContent = "付款百分比（%）";
+      discountInput.placeholder = "例如八折請輸入 80";
+      discountInput.max = "100";
+      break;
+
+    case "fixed":
+      discountInput.hidden = false;
+      valueLabel.hidden = false;
+      valueLabel.textContent = "折抵金額（元）";
+      discountInput.placeholder = "請輸入折抵金額";
+      break;
+
+    case "bundle":
+      bundleQtyInput.hidden = false;
+      bundleLabel.hidden = false;
+      discountInput.hidden = false;
+      valueLabel.hidden = false;
+      valueLabel.textContent = "每組售價（元）";
+      discountInput.placeholder = "例如兩杯共70元，輸入70";
+      break;
+
+    case "custom":
+      discountInput.hidden = false;
+      valueLabel.hidden = false;
+      valueLabel.textContent = "商品實付總額（元）";
+      discountInput.placeholder = "直接輸入帳單上的金額";
+      break;
+  }
+}
+
+// ===== 更新優惠資訊 =====
+
+function updateDiscountInfo() {
+
+  const quantity = getQuantity(product);
+
+  const original =
+    Math.round(product.price * 100) * quantity / 100;
+
+  const total = getProductTotal(product);
+
+  const saving =
+    Math.round((original - total) * 100) / 100;
+
+  const type = product.discountType;
+  const value = Number(product.discountValue);
+  const groupSize = Number(product.bundleQty);
+
+  discountInfo.className = "discount-info";
+
+  // 沒有使用優惠
+  if (type === "none") {
+
+    discountInfo.textContent = "目前沒有使用優惠";
+    discountTitle.textContent = "🎁 商品優惠";
+    return;
+  }
+
+  // 尚未選擇購買人
+  if (quantity === 0) {
+
+    discountInfo.textContent = "請先選擇購買人員";
+    discountTitle.textContent = "🎁 商品優惠";
+    return;
+  }
+
+  // 檢查組合數量
+  if (
+    type === "bundle" &&
+    (!Number.isInteger(groupSize) || groupSize < 2)
+  ) {
+
+    discountInfo.className =
+      "discount-info discount-error";
+
+    discountInfo.textContent =
+      "每組數量必須是2以上的整數，目前暫以原價計算。";
+
+    discountTitle.textContent = "⚠️ 請確認組合數量";
+    return;
+  }
+
+  // 檢查優惠數值
+  if (
+    ["percent", "fixed", "custom", "bundle"].includes(type) &&
+    (
+      product.discountValue === "" ||
+      !Number.isFinite(value) ||
+      value < 0 ||
+      (type === "percent" && value > 100) ||
+      (type === "fixed" && value > original)
+    )
+  ) {
+
+    discountInfo.className =
+      "discount-info discount-error";
+
+    discountInfo.textContent =
+      "請輸入有效金額，目前暫以原價計算。";
+
+    discountTitle.textContent = "⚠️ 請確認優惠設定";
+    return;
+  }
+
+  // 取得目前優惠名稱
+  const typeName =
+    discountSelect.selectedOptions[0].textContent;
+
+  // 組合數量不足
+  if (type === "bundle" && quantity < groupSize) {
+
+    discountTitle.textContent = "🎁 尚未湊滿一組";
+
+    discountInfo.textContent =
+      `再買 ${groupSize - quantity} 份即可套用組合價。` +
+      `目前以單價計算，共 ${money(original)}。`;
+
+    return;
+  }
+
+  // 判斷是否真的比較便宜
+  if (saving > 0) {
+
+    discountTitle.textContent =
+      "🎁 " + typeName + "｜省下 " + money(saving);
+
+  } else if (saving < 0) {
+
+    discountTitle.textContent =
+      "⚠️ " + typeName +
+      "｜多花 " + money(Math.abs(saving));
+
+    discountInfo.className =
+      "discount-info discount-error";
+
+  } else {
+
+    discountTitle.textContent =
+      "😐 " + typeName + "｜跟原價一樣";
+
+  }
+
+  // 顯示金額比較
+  let message =
+    "單點合計 " + money(original) +
+    " → 實付 " + money(total);
+
+  // 顯示組合明細
+  if (type === "bundle") {
+
+    const groups = Math.floor(quantity / groupSize);
+    const remaining = quantity % groupSize;
+
+    message +=
+      `｜${groups} 組＋${remaining} 份單點`;
+  }
+
+  // 顯示平均每份價格
+  message +=
+    "｜平均每份 " + money(total / quantity);
+
+  // 高於原價時發出警示
+  if (saving < 0) {
+
+    message +=
+      "｜⚠️ 本次優惠讓您成功多花了 " +
+      money(Math.abs(saving)) + "。";
+  }
+
+  discountInfo.textContent = message;
+}
+
+// ===== 監聽操作行為 =====
+
+// 切換優惠方式
+discountSelect.addEventListener("change", function () {
+
+  product.discountType = discountSelect.value;
+
+  product.discountValue = "";
+  discountInput.value = "";
+
+  updateDiscountInput();
+  refreshBuyers();
+  updateTotals();
+});
+
+// 修改優惠金額
+discountInput.addEventListener("input", function () {
+
+  product.discountValue = discountInput.value;
+
+  refreshBuyers();
+  updateTotals();
+});
+
+// 修改每組商品數量
+bundleQtyInput.addEventListener("input", function () {
+
+  product.bundleQty = bundleQtyInput.value;
+
+  refreshBuyers();
+  updateTotals();
+});
+
+// ===== 組合優惠介面 =====
+
 discountBox.append(
   discountTitle,
   discountSelect,
+  bundleLabel,
+  bundleQtyInput,
+  valueLabel,
   discountInput,
   discountInfo
 );
