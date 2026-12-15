@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>萬用換算器 · BBcat Lab</title>
+<link rel="stylesheet" href="convert.css">
+<header><a href="../index.html">← 返回工具箱</a><b>BBCAT LAB　/　03</b></header>
+<h1>萬用換算器<span>✳</span></h1>
+<p>在任一欄輸入數字或算式，其他單位會跟著換算。</p>
+<nav></nav>
+<main><section><div class="bar"><label>小數位數 <select id="digits"></select></label><button id="clear">清空輸入</button></div>
+<div id="fields"></div></section>
+<aside><div class="bar"><strong>計算履歷</strong><button id="saved">☆ 只看收藏</button></div><small id="storage"></small><div id="log"></div></aside></main>
+<footer>停筆 2 秒自動記錄 · 15% 代表 0.15 · 結果最多顯示所選小數位數</footer>
+<div id="toast" role="status"></div>
+<script src="units.js"></script><script src="convert.js"></script>
+</html>

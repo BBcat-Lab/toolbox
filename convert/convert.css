@@ -1,0 +1,33 @@
+*{box-sizing:border-box}
+body{margin:auto;max-width:1120px;padding:32px 24px 110px;background:#f6f4ef;color:#203c33;font:16px/1.55 system-ui,sans-serif}
+header,.bar,.row,footer{display:flex;align-items:center;justify-content:space-between;gap:8px}
+header{font-size:14px}b{letter-spacing:2px;font-size:12px}a{color:inherit;text-decoration:none}
+h1{font-size:clamp(32px,5vw,52px);margin:34px 0 0;letter-spacing:.02em}
+h1 span{color:#c66a38;margin-left:12px}
+p,small,footer{color:#607169}p{margin:4px 0 24px}
+nav{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:18px}
+button,select,input{font:inherit;color:inherit;border:1px solid #dce3db;background:white;border-radius:11px;padding:9px;min-width:0}
+button,select{cursor:pointer;font-size:14px}
+button:hover{background:#e7efdf}
+nav button{flex:auto;font-weight:600;padding:12px}
+.active,.active:hover{background:#285744;color:white}
+main{display:grid;grid-template-columns:1.8fr 1fr;gap:20px;align-items:start}
+section,aside{background:white;border:1px solid #e2e4db;border-radius:22px;padding:24px;box-shadow:0 6px 24px #23483206;min-width:0}
+.bar{font-size:14px}strong{font-size:19px}
+h2{font-size:18px;border-top:1px solid #e5e9e2;padding-top:19px;margin:20px 0 10px}
+.row{margin:9px 0;position:relative}
+.row label{width:28%;font-size:14px}
+input{flex:1;text-align:right;background:#f8faf7;font-variant-numeric:tabular-nums;width:0;padding:11px}
+input:focus{outline:2px solid #437059;background:white}
+.star{font-size:22px;border:0;padding:4px;color:#986020}
+output{display:block;background:#eaf1e5;padding:12px;border-radius:10px;overflow-wrap:anywhere}
+output:empty,#toast:empty{display:none}
+.keys{display:flex;gap:3px;margin:6px 0}
+.keys button{flex:1;background:#eef3eb;padding:9px 1px;font-size:18px}
+#storage{display:block;margin:16px 0}
+#log{max-height:72vh;overflow:auto}
+article{border-top:1px solid #e0e7de;padding:14px 0;overflow-wrap:anywhere;white-space:pre-line}
+article button{margin:9px 4px 0 0;padding:7px}
+footer{font-size:13px;margin-top:22px}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);padding:10px 22px;background:#234935;color:white;border-radius:24px;z-index:3}
+@media(max-width:780px){main{display:block}aside{margin-top:16px}body{padding:20px 12px 90px}section,aside{padding:15px}nav{display:grid;grid-template-columns:repeat(4,1fr)}nav button{padding:10px 0}.row{gap:4px}.row label{font-size:13px}.row button{padding-inline:5px}input{padding-inline:6px}}
