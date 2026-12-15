@@ -127,6 +127,184 @@
       font-size: 14px;
       color: #66756b;
     }
+ /* ===== 店家卡片 ===== */
+
+.store {
+  margin-bottom: 24px;
+  padding: 18px;
+  background: #f8f9f6;
+  border: 1px solid #dce2d9;
+  border-radius: 16px;
+}
+
+.store-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.store-header input {
+  font-size: 17px;
+  font-weight: bold;
+}
+
+.store-header button {
+  flex-shrink: 0;
+}
+
+/* ===== 商品卡片 ===== */
+
+.product {
+  background: white;
+  padding: 16px;
+  border: 1px solid #e1e6df;
+  border-radius: 12px;
+  margin-bottom: 14px;
+}
+
+.product-fields {
+  display: grid;
+  grid-template-columns: 1fr 110px;
+  gap: 10px;
+}
+
+.product-fields input {
+  width: 100%;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid #d0d8d1;
+  border-radius: 10px;
+  font-size: 16px;
+}
+
+/* ===== 快速選擇購買人 ===== */
+
+.buyers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 16px 0;
+}
+
+.buyer {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 10px;
+  background: #eef1ec;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.buyer:has(input:checked) {
+  background: #d7e8d4;
+  outline: 1px solid #72946c;
+}
+
+/* ===== 展開個人數量 ===== */
+
+details {
+  margin: 12px 0;
+}
+
+summary {
+  cursor: pointer;
+  color: #557565;
+  font-size: 14px;
+  font-weight: bold;
+}
+
+.qty-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 0;
+  border-bottom: 1px solid #edf0eb;
+}
+
+.qty-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.qty-controls button {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  font-size: 20px;
+}
+
+.qty-controls span {
+  min-width: 24px;
+  text-align: center;
+}
+
+/* ===== 金額統計 ===== */
+
+.product-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 14px;
+  color: #345c49;
+  font-weight: bold;
+}
+
+.store-total {
+  text-align: right;
+  margin-top: 16px;
+  font-size: 18px;
+  font-weight: bold;
+}
+
+#addStore {
+  width: 100%;
+  background: #557565;
+}
+
+#orderTotal {
+  margin-top: 20px;
+  padding: 18px;
+  background: #e2ebdf;
+  border-radius: 12px;
+  font-size: 20px;
+  font-weight: bold;
+  text-align: right;
+}
+
+/* ===== 手機版面調整 ===== */
+
+@media (max-width: 520px) {
+
+  body {
+    margin: 16px auto;
+    padding: 12px;
+  }
+
+  .card {
+    padding: 16px;
+  }
+
+  .store {
+    padding: 12px;
+  }
+
+  .product {
+    padding: 12px;
+  }
+
+  .product-fields {
+    grid-template-columns: 1fr;
+  }
+
+  h1 {
+    font-size: 25px;
+  }
+}
   </style>
 </head>
 
@@ -164,7 +342,27 @@
     </p>
 
   </section>
+  <!-- 第二區：店家與商品 -->
 
+  <section class="card">
+
+    <h2>② 今天訂了什麼？</h2>
+
+    <p class="note">
+      請先勾選上方參與人員，再新增店家與商品。
+    </p>
+
+    <div id="storeList"></div>
+
+    <button type="button" id="addStore">
+      ＋ 新增店家
+    </button>
+
+    <div id="orderTotal">
+      商品總額：$0
+    </div>
+
+  </section>
   <script>
 
     // 讀取瀏覽器中儲存的常用名單
@@ -306,7 +504,418 @@
 
     // 開啟網頁時顯示名單
     renderMembers();
+// ===== 第二階段：店家與商品管理 =====
 
+// 建立存放所有店家的清單
+const stores = [];
+
+const storeList = document.getElementById("storeList");
+const addStore = document.getElementById("addStore");
+const orderTotal = document.getElementById("orderTotal");
+
+// 金額顯示格式
+function money(amount) {
+  return "$" + amount.toLocaleString("zh-TW", {
+    maximumFractionDigits: 2
+  });
+}
+
+// 新增店家
+addStore.addEventListener("click", function () {
+
+  if (selected.size === 0) {
+    alert("請先勾選今天參與訂餐的人員！");
+    return;
+  }
+
+  stores.push({
+    name: "",
+    products: []
+  });
+
+  renderStores();
+});
+
+// 建立按鈕的小工具
+function makeButton(text, action, className = "") {
+
+  const btn = document.createElement("button");
+
+  btn.type = "button";
+  btn.textContent = text;
+  btn.className = className;
+  btn.addEventListener("click", action);
+
+  return btn;
+}
+
+// 計算商品的總數量
+function getQuantity(product) {
+
+  let total = 0;
+
+  selected.forEach(function (name) {
+    total += product.quantities.get(name) || 0;
+  });
+
+  return total;
+}
+
+// 計算商品小計
+function getProductTotal(product) {
+
+  return Math.round(
+    product.price * 100
+  ) * getQuantity(product) / 100;
+}
+
+// 計算店家小計
+function getStoreTotal(store) {
+
+  return store.products.reduce(function (sum, product) {
+    return sum + getProductTotal(product);
+  }, 0);
+}
+
+// 更新所有金額
+function updateTotals() {
+
+  let grandTotal = 0;
+
+  stores.forEach(function (store) {
+
+    store.products.forEach(function (product) {
+
+      const quantity = getQuantity(product);
+
+      product.totalElement.textContent =
+        `共 ${quantity} 份｜${money(getProductTotal(product))}`;
+    });
+
+    const subtotal = getStoreTotal(store);
+
+    store.totalElement.textContent =
+      "店家小計：" + money(subtotal);
+
+    grandTotal += subtotal;
+  });
+
+  orderTotal.textContent =
+    "商品總額：" + money(grandTotal);
+}
+
+// 顯示所有店家
+function renderStores() {
+
+  storeList.replaceChildren();
+
+  stores.forEach(function (store, storeIndex) {
+
+    const storeCard = document.createElement("div");
+    storeCard.className = "store";
+
+    // 店家名稱
+    const header = document.createElement("div");
+    header.className = "store-header";
+
+    const storeName = document.createElement("input");
+    storeName.type = "text";
+    storeName.placeholder = "輸入店家名稱";
+    storeName.setAttribute("aria-label", "店家名稱");
+    storeName.value = store.name;
+
+    storeName.addEventListener("input", function () {
+      store.name = storeName.value;
+    });
+
+    // 刪除店家
+    const removeStore = makeButton(
+      "刪除店家",
+      function () {
+
+        if (!confirm("確定刪除此店家及所有商品嗎？")) {
+          return;
+        }
+
+        stores.splice(storeIndex, 1);
+        renderStores();
+
+      },
+      "delete"
+    );
+
+    header.append(storeName, removeStore);
+    storeCard.append(header);
+
+    // 顯示店家內的商品
+    store.products.forEach(function (product, productIndex) {
+
+      const productCard = document.createElement("div");
+      productCard.className = "product";
+
+      // 商品名稱與價格
+      const fields = document.createElement("div");
+      fields.className = "product-fields";
+
+      const productName = document.createElement("input");
+      productName.type = "text";
+      productName.placeholder = "商品名稱";
+      productName.setAttribute("aria-label", "商品名稱");
+      productName.value = product.name;
+
+      productName.addEventListener("input", function () {
+        product.name = productName.value;
+      });
+
+      const price = document.createElement("input");
+      price.type = "number";
+      price.placeholder = "單價";
+      price.setAttribute("aria-label", "商品單價");
+      price.min = "0";
+      price.step = "0.01";
+      price.inputMode = "decimal";
+      price.value = product.priceText;
+
+      price.addEventListener("input", function () {
+
+        product.priceText = price.value;
+
+        product.price =
+          price.validity.valid && Number.isFinite(price.valueAsNumber)
+          ? price.valueAsNumber
+          : 0;
+
+        updateTotals();
+        refreshBuyers();
+      });
+
+      fields.append(productName, price);
+      productCard.append(fields);
+
+      // 快速選擇購買人
+      const buyers = document.createElement("div");
+      buyers.className = "buyers";
+
+      // 展開個人數量
+      const details = document.createElement("details");
+      details.open = product.expanded;
+
+      details.addEventListener("toggle", function () {
+        product.expanded = details.open;
+      });
+
+      const detailTitle = document.createElement("summary");
+      detailTitle.textContent = "調整個人數量";
+
+      details.append(detailTitle);
+
+      const buyerControls = [];
+
+      // 將購買數量同步到畫面
+      function refreshBuyers() {
+
+        buyerControls.forEach(function (control) {
+
+          const quantity =
+            product.quantities.get(control.name) || 0;
+
+          control.checkbox.checked = quantity > 0;
+
+          control.caption.textContent =
+            control.name + (quantity > 1 ? " ×" + quantity : "");
+
+          control.number.textContent = quantity;
+
+          control.subtotal.textContent =
+            money(quantity * product.price);
+
+          control.minus.disabled = quantity === 0;
+        });
+      }
+
+      // 產生每位參與者的操作介面
+      selected.forEach(function (name) {
+
+        const buyer = document.createElement("label");
+        buyer.className = "buyer";
+
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+
+        const caption = document.createElement("span");
+
+        checkbox.addEventListener("change", function () {
+
+          product.quantities.set(
+            name,
+            checkbox.checked ? 1 : 0
+          );
+
+          refreshBuyers();
+          updateTotals();
+        });
+
+        buyer.append(checkbox, caption);
+        buyers.append(buyer);
+
+        // 個人數量調整列
+        const row = document.createElement("div");
+        row.className = "qty-row";
+
+        const person = document.createElement("span");
+        person.textContent = name;
+        person.style.overflowWrap = "anywhere";
+
+        const controls = document.createElement("div");
+        controls.className = "qty-controls";
+
+        const number = document.createElement("span");
+
+        const subtotal = document.createElement("small");
+
+        // 減少數量
+        const minus = makeButton("−", function () {
+
+          const current = product.quantities.get(name) || 0;
+
+          product.quantities.set(
+            name,
+            Math.max(0, current - 1)
+          );
+
+          refreshBuyers();
+          updateTotals();
+        });
+
+        // 增加數量
+        const plus = makeButton("＋", function () {
+
+          const current = product.quantities.get(name) || 0;
+
+          product.quantities.set(name, current + 1);
+
+          refreshBuyers();
+          updateTotals();
+        });
+
+        minus.setAttribute("aria-label", name + "減少一份");
+        plus.setAttribute("aria-label", name + "增加一份");
+
+        controls.append(minus, number, plus);
+
+        row.append(person, controls, subtotal);
+
+        details.append(row);
+
+        buyerControls.push({
+          name,
+          checkbox,
+          caption,
+          number,
+          subtotal,
+          minus
+        });
+      });
+
+      if (selected.size === 0) {
+        buyers.textContent = "請先勾選參與人員";
+      }
+
+      refreshBuyers();
+
+      productCard.append(buyers, details);
+
+      // 商品小計及刪除按鈕
+      const footer = document.createElement("div");
+      footer.className = "product-footer";
+
+      const removeProduct = makeButton(
+        "刪除商品",
+        function () {
+
+          if (!confirm("確定刪除此商品嗎？")) {
+            return;
+          }
+
+          store.products.splice(productIndex, 1);
+          renderStores();
+        },
+        "delete"
+      );
+
+      product.totalElement = document.createElement("span");
+
+      footer.append(removeProduct, product.totalElement);
+
+      productCard.append(footer);
+
+      storeCard.append(productCard);
+    });
+
+    // 新增商品
+    const addProduct = makeButton("＋ 新增商品", function () {
+
+      if (selected.size === 0) {
+        alert("請先勾選參與人員！");
+        return;
+      }
+
+      store.products.push({
+        name: "",
+        price: 0,
+        priceText: "",
+        quantities: new Map(),
+        expanded: false
+      });
+
+      renderStores();
+    });
+
+    storeCard.append(addProduct);
+
+    // 店家小計
+    store.totalElement = document.createElement("div");
+    store.totalElement.className = "store-total";
+
+    storeCard.append(store.totalElement);
+
+    storeList.append(storeCard);
+  });
+
+  updateTotals();
+}
+
+// 當參與人員改變時，同步更新商品
+function syncParticipants() {
+
+  stores.forEach(function (store) {
+
+    store.products.forEach(function (product) {
+
+      for (const name of product.quantities.keys()) {
+
+        if (!selected.has(name)) {
+          product.quantities.delete(name);
+        }
+      }
+    });
+  });
+
+  renderStores();
+}
+
+// 監聽參與人數的變化
+const participantObserver =
+  new MutationObserver(syncParticipants);
+
+participantObserver.observe(summary, {
+  childList: true,
+  characterData: true,
+  subtree: true
+});
+
+// 初始化店家區域
+renderStores();
   </script>
 
 </body>
