@@ -306,6 +306,43 @@ summary {
   }
 }
   </style>
+  /* ===== 商品優惠設定 ===== */
+
+.discount-box {
+  margin-top: 16px;
+  padding: 12px 16px;
+  background: #fff7e8;
+  border: 1px solid #eadcc0;
+  border-radius: 12px;
+}
+
+.discount-box summary {
+  color: #946720;
+  font-weight: bold;
+}
+
+.discount-box select,
+.discount-box input {
+  width: 100%;
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid #dfd4bd;
+  border-radius: 10px;
+  background: white;
+  font-size: 16px;
+  color: #25352e;
+}
+
+.discount-info {
+  margin-top: 10px;
+  font-size: 14px;
+  color: #946720;
+}
+
+.discount-error {
+  color: #b33b32;
+  font-weight: bold;
+}
 </head>
 
 <body>
@@ -569,12 +606,87 @@ function getProductTotal(product) {
   ) * getQuantity(product) / 100;
 }
 
-// 計算店家小計
-function getStoreTotal(store) {
+// ===== 計算商品優惠後的金額 =====
 
-  return store.products.reduce(function (sum, product) {
-    return sum + getProductTotal(product);
-  }, 0);
+function getProductTotal(product) {
+
+  // 取得商品總數量
+  const quantity = getQuantity(product);
+
+  // 將金額換算成分，減少小數計算誤差
+  const price = Math.round(product.price * 100);
+
+  // 計算原始總價
+  const original = price * quantity;
+
+  // 取得使用者輸入的優惠數值
+  const value = Number(product.discountValue);
+
+  // 預設以原價計算
+  let total = original;
+
+  // 沒有人購買時，金額為零
+  if (quantity === 0) {
+    return 0;
+  }
+
+  // 判斷優惠類型
+  switch (product.discountType) {
+
+    // 無優惠
+    case "none":
+      total = original;
+      break;
+
+    // 買一送一
+    case "bogo":
+      total = Math.ceil(quantity / 2) * price;
+      break;
+
+    // 第二件半價
+    case "secondHalf":
+      total = original -
+        Math.floor(quantity / 2) * price * 0.5;
+      break;
+
+    // 百分比折扣，例如八折輸入80
+    case "percent":
+      if (
+        product.discountValue !== "" &&
+        Number.isFinite(value) &&
+        value >= 0 &&
+        value <= 100
+      ) {
+        total = original * value / 100;
+      }
+      break;
+
+    // 固定金額折抵
+    case "fixed":
+      if (
+        Number.isFinite(value) &&
+        value >= 0 &&
+        value * 100 <= original
+      ) {
+        total = original - Math.round(value * 100);
+      }
+      break;
+
+    // 直接輸入優惠後實付金額
+    case "custom":
+      if (
+        product.discountValue !== "" &&
+        Number.isFinite(value) &&
+        value >= 0 &&
+        Math.round(value * 100) <= original
+      ) {
+        total = Math.round(value * 100);
+      }
+      break;
+  }
+
+  // 四捨五入並換算回元
+  return Math.round(total) / 100;
 }
 
 // 更新所有金額
@@ -710,28 +822,215 @@ function renderStores() {
       details.append(detailTitle);
 
       const buyerControls = [];
+// ===== 建立商品優惠操作介面 =====
 
+const discountBox = document.createElement("details");
+discountBox.className = "discount-box";
+discountBox.open = product.discountExpanded;
+
+discountBox.addEventListener("toggle", function () {
+  product.discountExpanded = discountBox.open;
+});
+
+// 優惠區域標題
+const discountTitle = document.createElement("summary");
+discountTitle.textContent = "🎁 商品優惠";
+
+// 建立下拉選單
+const discountSelect = document.createElement("select");
+discountSelect.setAttribute("aria-label", "商品優惠類型");
+
+// 定義優惠選項
+const discountOptions = [
+  ["none", "無優惠"],
+  ["bogo", "買一送一"],
+  ["secondHalf", "第二件半價"],
+  ["percent", "百分比折扣"],
+  ["fixed", "固定金額折抵"],
+  ["custom", "直接輸入實付金額"]
+];
+
+// 將優惠選項加入下拉選單
+discountOptions.forEach(function (item) {
+
+  const option = document.createElement("option");
+
+  option.value = item[0];
+  option.textContent = item[1];
+
+  discountSelect.append(option);
+});
+
+discountSelect.value = product.discountType;
+
+// 建立優惠數值輸入框
+const discountInput = document.createElement("input");
+
+discountInput.type = "number";
+discountInput.min = "0";
+discountInput.step = "0.01";
+discountInput.inputMode = "decimal";
+discountInput.value = product.discountValue;
+discountInput.setAttribute("aria-label", "優惠數值");
+
+// 建立優惠資訊顯示區
+const discountInfo = document.createElement("div");
+discountInfo.className = "discount-info";
+
+// 依照優惠類型調整輸入框
+function updateDiscountInput() {
+
+  const type = product.discountType;
+
+  discountInput.hidden = true;
+  discountInput.removeAttribute("max");
+
+  switch (type) {
+
+    case "percent":
+      discountInput.hidden = false;
+      discountInput.placeholder = "例如八折請輸入 80";
+      discountInput.max = "100";
+      break;
+
+    case "fixed":
+      discountInput.hidden = false;
+      discountInput.placeholder = "請輸入折抵金額";
+      break;
+
+    case "custom":
+      discountInput.hidden = false;
+      discountInput.placeholder = "請輸入優惠後商品總價";
+      break;
+  }
+}
+
+// 更新優惠資訊
+function updateDiscountInfo() {
+
+  const quantity = getQuantity(product);
+  const original =
+    Math.round(product.price * 100) * quantity / 100;
+
+  const total = getProductTotal(product);
+  const saving = original - total;
+
+  const type = product.discountType;
+  const value = Number(product.discountValue);
+
+  discountInfo.className = "discount-info";
+
+  if (type === "none") {
+    discountInfo.textContent = "目前沒有使用優惠";
+    discountTitle.textContent = "🎁 商品優惠";
+    return;
+  }
+
+  if (quantity === 0) {
+    discountInfo.textContent = "請先選擇購買人員";
+    discountTitle.textContent = "🎁 商品優惠";
+    return;
+  }
+
+  if (
+    ["percent", "fixed", "custom"].includes(type) &&
+    (
+      product.discountValue === "" ||
+      !Number.isFinite(value) ||
+      value < 0 ||
+      (type === "percent" && value > 100) ||
+      (type !== "percent" && value > original)
+    )
+  ) {
+    discountInfo.className = "discount-info discount-error";
+    discountInfo.textContent =
+      "請輸入有效的優惠數值，目前暫以原價計算。";
+    discountTitle.textContent = "⚠️ 請確認優惠設定";
+    return;
+  }
+
+  discountTitle.textContent =
+    "🎁 " +
+    discountSelect.selectedOptions[0].textContent +
+    "｜省下 " + money(saving);
+
+  discountInfo.textContent =
+    "原價 " + money(original) +
+    " → 優惠後 " + money(total);
+}
+
+// 當使用者切換優惠方式
+discountSelect.addEventListener("change", function () {
+
+  product.discountType = discountSelect.value;
+
+  product.discountValue = "";
+  discountInput.value = "";
+
+  updateDiscountInput();
+  refreshBuyers();
+  updateTotals();
+});
+
+// 當使用者輸入優惠數值
+discountInput.addEventListener("input", function () {
+
+  product.discountValue = discountInput.value;
+
+  refreshBuyers();
+  updateTotals();
+});
+
+// 組合優惠介面
+discountBox.append(
+  discountTitle,
+  discountSelect,
+  discountInput,
+  discountInfo
+);
+
+updateDiscountInput();
       // 將購買數量同步到畫面
-      function refreshBuyers() {
+function refreshBuyers() {
 
-        buyerControls.forEach(function (control) {
+  const totalQuantity = getQuantity(product);
+  const totalCents =
+    Math.round(getProductTotal(product) * 100);
 
-          const quantity =
-            product.quantities.get(control.name) || 0;
+  let accumulated = 0;
+  let allocated = 0;
 
-          control.checkbox.checked = quantity > 0;
+  buyerControls.forEach(function (control) {
 
-          control.caption.textContent =
-            control.name + (quantity > 1 ? " ×" + quantity : "");
+    const quantity =
+      product.quantities.get(control.name) || 0;
 
-          control.number.textContent = quantity;
+    control.checkbox.checked = quantity > 0;
 
-          control.subtotal.textContent =
-            money(quantity * product.price);
+    control.caption.textContent =
+      control.name + (quantity > 1 ? " ×" + quantity : "");
 
-          control.minus.disabled = quantity === 0;
-        });
-      }
+    control.number.textContent = quantity;
+
+    // 依照每個人的購買數量分配優惠後金額
+    accumulated += quantity;
+
+    const target = totalQuantity > 0
+      ? Math.round(totalCents * accumulated / totalQuantity)
+      : 0;
+
+    const personalTotal = (target - allocated) / 100;
+
+    allocated = target;
+
+    control.subtotal.textContent =
+      money(personalTotal);
+
+    control.minus.disabled = quantity === 0;
+  });
+
+  updateDiscountInfo();
+}
 
       // 產生每位參與者的操作介面
       selected.forEach(function (name) {
@@ -823,7 +1122,7 @@ function renderStores() {
 
       refreshBuyers();
 
-      productCard.append(buyers, details);
+      productCard.append(buyers, details, discountBox);
 
       // 商品小計及刪除按鈕
       const footer = document.createElement("div");
@@ -860,13 +1159,18 @@ function renderStores() {
         return;
       }
 
-      store.products.push({
-        name: "",
-        price: 0,
-        priceText: "",
-        quantities: new Map(),
-        expanded: false
-      });
+store.products.push({
+  name: "",
+  price: 0,
+  priceText: "",
+  quantities: new Map(),
+  expanded: false,
+
+  // 商品優惠設定
+  discountType: "none",
+  discountValue: "",
+  discountExpanded: false
+});
 
       renderStores();
     });
